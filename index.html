@@ -46,6 +46,8 @@ canvas{width:100%;height:100%;display:block}
 .alert-fields{grid-template-columns:1fr 1fr auto}
 .status{font-size:12px;color:var(--muted);margin-top:9px}
 .notice{border-left:3px solid var(--gold);padding-left:12px}
+.api-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}.api-grid .wide{grid-column:1/-1}.api-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}.api-actions button{flex:1}.api-status{padding:10px;border-radius:10px;background:#0e1a2c;color:var(--muted);font-size:13px;line-height:1.5;overflow-wrap:anywhere}.api-status.ok{border-left:3px solid var(--mint)}.api-status.err{border-left:3px solid var(--red)}
+@media(max-width:430px){.api-grid{grid-template-columns:1fr}.api-grid .wide{grid-column:auto}}
 footer{padding:5px 4px 28px}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.alert-fields{grid-template-columns:1fr 1fr}.alert-fields button{grid-column:1/-1}}
 @media(max-width:430px){body{padding:12px}.card{padding:14px}.grid{gap:8px}.metric{padding:11px}.barrow{grid-template-columns:75px 1fr 42px;gap:6px}form .fields{grid-template-columns:1fr}form button{width:100%}.history-row{grid-template-columns:1fr auto}.history-row .pill{display:none}}
@@ -108,6 +110,22 @@ footer{padding:5px 4px 28px}
 </section>
 
 <section class="card">
+<h2>Collecte automatique depuis une API autorisée</h2>
+<p class="muted">Connecte ici un flux JSON public ou un fournisseur qui t'a autorisé à utiliser son API. La synchronisation fonctionne pendant que cette page reste ouverte. L'application ne se connecte pas à ton compte 1win.</p>
+<div class="api-grid">
+<div class="wide"><label for="apiUrl">Adresse du flux JSON (HTTPS)</label><input id="apiUrl" type="url" inputmode="url" placeholder="https://fournisseur.example/api/results"></div>
+<div><label for="apiInterval">Fréquence de vérification</label><select id="apiInterval"><option value="0">Manuelle uniquement</option><option value="30">Toutes les 30 secondes</option><option value="60" selected>Toutes les minutes</option><option value="300">Toutes les 5 minutes</option></select></div>
+<div><label for="apiKey">Clé API (facultative)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Clé fournie par le service"></div>
+</div>
+<div class="api-actions">
+<button type="button" id="connectApi">Tester et synchroniser</button>
+<button type="button" class="secondary" id="stopApi">Arrêter la synchronisation</button>
+</div>
+<p class="api-status" id="apiStatus" aria-live="polite">Aucune source connectée. La clé API reste uniquement en mémoire et n'est pas enregistrée.</p>
+<p class="muted">Format attendu : un tableau JSON ou un objet contenant <code>results</code>, <code>rounds</code>, <code>history</code>, <code>items</code> ou <code>data</code>. Chaque manche doit contenir un multiplicateur (par exemple <code>multiplier</code>, <code>crash_point</code> ou <code>value</code>) et un identifiant unique ou une date. Le serveur doit autoriser les requêtes CORS depuis cette application.</p>
+</section>
+
+<section class="card">
 <div class="history-head">
 <h2 style="margin:0">Historique</h2>
 <div style="min-width:125px"><label for="historyLimit">Afficher</label><select id="historyLimit"><option value="20">20 derniers</option><option value="50">50 derniers</option><option value="all">Tout</option></select></div>
@@ -121,7 +139,7 @@ footer{padding:5px 4px 28px}
 </section>
 
 <footer>
-<p class="muted notice"><strong>Limites et transparence :</strong> l'application analyse uniquement les valeurs saisies manuellement. Les données sont conservées localement dans ce navigateur et ne sont pas synchronisées. Elle ne se connecte pas à ton compte 1win, ne collecte pas automatiquement les manches et ne prédit pas le prochain multiplicateur. Les résultats passés ne garantissent aucun résultat futur. Les alertes signalent uniquement un seuil que tu as choisi ; elles ne constituent pas des conseils de pari.</p>
+<p class="muted notice"><strong>Limites et transparence :</strong> l'application analyse les valeurs saisies et peut importer des manches depuis une API JSON que tu es autorisé à utiliser. La collecte distante exige un flux compatible, une autorisation du fournisseur et le support CORS ; elle ne se connecte pas à ton compte 1win. Elle ne prédit pas le prochain multiplicateur. Les résultats passés ne garantissent aucun résultat futur. Les alertes signalent uniquement un seuil que tu as choisi ; elles ne constituent pas des conseils de pari.</p>
 </footer>
 </div>
 
@@ -130,6 +148,101 @@ const STORAGE_KEY = 'luckyJetAnalystResults';
 const SETTINGS_KEY = 'luckyJetAnalystSettings';
 let results = loadResults();
 let settings = loadSettings();
+let apiTimer = null;
+let apiKeyMemory = '';
+let apiSeen = new Set(loadApiSeen());
+
+function loadApiSeen(){
+  try { const a=JSON.parse(localStorage.getItem('luckyJetApiSeen')||'[]'); return Array.isArray(a)?a:[]; }
+  catch(e){ return []; }
+}
+function saveApiSeen(){
+  try { localStorage.setItem('luckyJetApiSeen',JSON.stringify([...apiSeen].slice(-10000))); }
+  catch(e){}
+}
+function setApiStatus(message,kind=''){
+  const el=document.getElementById('apiStatus');
+  if(!el)return;
+  el.textContent=message;
+  el.className='api-status'+(kind?' '+kind:'');
+}
+function findRoundRecords(payload){
+  if(Array.isArray(payload))return payload;
+  if(!payload||typeof payload!=='object')return [];
+  for(const key of ['results','rounds','history','data','items']){
+    if(Array.isArray(payload[key]))return payload[key];
+    if(payload[key]&&typeof payload[key]==='object'){
+      const nested=findRoundRecords(payload[key]);
+      if(nested.length)return nested;
+    }
+  }
+  return [];
+}
+function importApiRecords(payload){
+  const records=findRoundRecords(payload);
+  if(!records.length)throw new Error('Aucune liste de manches reconnue dans la réponse JSON.');
+  let added=0, skipped=0;
+  const fresh=[];
+  for(const r of records){
+    if(!r||typeof r!=='object'){skipped++;continue;}
+    const raw=r.multiplier??r.crash_point??r.crashPoint??r.value??r.result;
+    const value=Number(String(raw??'').replace(/x$/i,'').replace(',','.'));
+    const rawId=r.round_id??r.roundId??r.id??r.uuid;
+    const rawTime=r.timestamp??r.created_at??r.createdAt??r.date??r.time;
+    const time=rawTime==null?'':String(rawTime);
+    const identity=rawId!=null?'id:'+String(rawId):(time?'time:'+time+':'+value.toFixed(2):'');
+    if(!identity||!Number.isFinite(value)||value<1){skipped++;continue;}
+    if(apiSeen.has(identity)){skipped++;continue;}
+    apiSeen.add(identity);fresh.push(value);added++;
+  }
+  if(fresh.length){
+    results.unshift(...fresh);
+    saveResults();saveApiSeen();update();
+  }
+  return {added,skipped,total:records.length};
+}
+async function syncApi(){
+  const url=document.getElementById('apiUrl').value.trim();
+  if(!url){setApiStatus('Entre l’adresse HTTPS de ton flux JSON.','err');return false;}
+  let parsed;
+  try{parsed=new URL(url);}catch(e){setApiStatus('Adresse invalide. Vérifie l’URL du flux.','err');return false;}
+  if(parsed.protocol!=='https:'){setApiStatus('Pour protéger les données, seule une adresse HTTPS est acceptée.','err');return false;}
+  setApiStatus('Connexion à la source…');
+  try{
+    const headers={Accept:'application/json'};
+    if(apiKeyMemory){headers.Authorization='Bearer '+apiKeyMemory;headers['X-API-Key']=apiKeyMemory;}
+    const response=await fetch(parsed.href,{method:'GET',headers,cache:'no-store'});
+    if(!response.ok)throw new Error('Le serveur a répondu HTTP '+response.status+'.');
+    const payload=await response.json();
+    const stats=importApiRecords(payload);
+    const stamp=new Date().toLocaleTimeString('fr-FR');
+    setApiStatus('Connexion réussie à '+stamp+'. '+stats.added+' nouvelle(s) manche(s) ajoutée(s), '+stats.skipped+' ignorée(s) (déjà vues ou format incomplet).','ok');
+    return true;
+  }catch(e){
+    const msg=e instanceof TypeError?'Connexion bloquée ou impossible. Vérifie le réseau et que le fournisseur autorise CORS pour cette application.':e.message;
+    setApiStatus('Échec de synchronisation : '+msg,'err');
+    return false;
+  }
+}
+function stopApiSync(){
+  if(apiTimer){clearInterval(apiTimer);apiTimer=null;}
+  setApiStatus('Synchronisation arrêtée. Les résultats déjà importés sont conservés.');
+}
+function startApiSync(){
+  if(apiTimer){clearInterval(apiTimer);apiTimer=null;}
+  const seconds=Number(document.getElementById('apiInterval').value);
+  if(seconds>0){
+    apiTimer=setInterval(syncApi,seconds*1000);
+    setApiStatus('Synchronisation automatique toutes les '+seconds+' secondes pendant que la page reste ouverte.','ok');
+  }
+}
+document.getElementById('connectApi').addEventListener('click',async()=>{
+  apiKeyMemory=document.getElementById('apiKey').value.trim();
+  const ok=await syncApi();
+  if(ok)startApiSync();
+});
+document.getElementById('stopApi').addEventListener('click',stopApiSync);
+window.addEventListener('pagehide',()=>{if(apiTimer)clearInterval(apiTimer);});
 
 function loadResults(){
   try{
