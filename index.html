@@ -51,6 +51,17 @@ canvas{width:100%;height:100%;display:block}
 footer{padding:5px 4px 28px}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.alert-fields{grid-template-columns:1fr 1fr}.alert-fields button{grid-column:1/-1}}
 @media(max-width:430px){body{padding:12px}.card{padding:14px}.grid{gap:8px}.metric{padding:11px}.barrow{grid-template-columns:75px 1fr 42px;gap:6px}form .fields{grid-template-columns:1fr}form button{width:100%}.history-row{grid-template-columns:1fr auto}.history-row .pill{display:none}}
+
+.analytics-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;margin:12px 0 18px}
+.analytics-sample{background:#0e1a2c;border:1px solid var(--line);border-radius:10px;padding:11px}
+.analytics-sample span,.analytics-sample strong{display:block}.analytics-sample span{font-size:12px;color:var(--muted)}.analytics-sample strong{margin-top:5px;color:var(--gold);font-size:14px}
+#analyticsCard h3{font-size:14px;margin:20px 0 10px;color:#dce9f7}
+.analytics-note{background:#0e1a2c;border-radius:10px;padding:12px;color:var(--muted);font-size:13px;line-height:1.55}
+.analytics-line{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:13px}
+.analytics-line:last-child{border-bottom:0}.analytics-line strong{color:var(--mint);white-space:nowrap}
+.analytics-bar{height:9px;background:#0b1423;border-radius:20px;overflow:hidden;margin-top:5px}.analytics-bar span{display:block;height:100%;background:linear-gradient(90deg,#37e6aa,#71b7ff)}
+@media(max-width:430px){.analytics-controls{grid-template-columns:1fr}}
+
 </style>
 </head>
 <body>
@@ -107,6 +118,25 @@ footer{padding:5px 4px 28px}
 <button type="button" id="saveAlert">Enregistrer</button>
 </div>
 <p class="status" id="alertStatus">Alerte désactivée jusqu'à l'enregistrement du seuil.</p>
+</section>
+
+
+<section class="card" id="analyticsCard">
+<h2>Analyse statistique avancée</h2>
+<p class="muted">Fréquences historiques des seuils, répartition des plages et comparaison des tendances. Ces chiffres décrivent les données enregistrées : ils ne prédisent pas avec certitude la prochaine manche.</p>
+<div class="analytics-controls">
+<div><label for="analysisWindow">Période analysée</label><select id="analysisWindow"><option value="20">20 dernières manches</option><option value="50" selected>50 dernières manches</option><option value="100">100 dernières manches</option><option value="all">Tout l'historique</option></select></div>
+<div class="analytics-sample"><span id="analysisCount">0 manche analysée</span><strong id="analysisQuality">Données insuffisantes</strong></div>
+</div>
+<h3>Fréquence historique des seuils</h3>
+<div id="thresholdAnalysis"><p class="empty">Ajoute au moins 10 résultats pour commencer l'analyse.</p></div>
+<h3>Répartition des plages</h3>
+<div id="rangeAnalysis"><p class="empty">Les plages apparaîtront ici.</p></div>
+<h3>Évolution récente</h3>
+<div id="trendAnalysis" class="analytics-note">En attente de données.</div>
+<h3>Vérification rétrospective</h3>
+<div id="backtestAnalysis" class="analytics-note">Le contrôle rétrospectif apparaîtra avec suffisamment de résultats.</div>
+<p class="muted notice">Méthode : fréquences observées sur la fenêtre choisie. Le contrôle rétrospectif utilise les 20 manches précédentes pour établir une fréquence, puis la compare à la manche suivante (score de Brier ; plus il est faible, mieux c'est). Ce test mesure une calibration passée, pas la fiabilité garantie d'une prédiction future.</p>
 </section>
 
 <section class="card">
@@ -359,6 +389,79 @@ function drawChart(){
   ctx.textAlign='center';ctx.fillStyle='#a9b8cc';
   ctx.fillText('Ancien',left,height-7);ctx.fillText('Récent',width-right,height-7);
 }
+
+function selectedAnalysisResults(){
+  const choice=document.getElementById('analysisWindow')?.value||'50';
+  const limit=choice==='all'?results.length:Number(choice);
+  return results.slice(0,limit);
+}
+function renderAnalytics(){
+  const sample=selectedAnalysisResults(),n=sample.length;
+  const count=document.getElementById('analysisCount');
+  const quality=document.getElementById('analysisQuality');
+  count.textContent=n+' manche(s) analysée(s)';
+  quality.textContent=n<10?'Données insuffisantes':n<30?'Échantillon limité':n<100?'Échantillon intermédiaire':'Échantillon plus large';
+  const thresholds=[{label:'Atteindre 2x',test:v=>v>=2},{label:'Atteindre 5x',test:v=>v>=5},{label:'Atteindre 10x',test:v=>v>=10}];
+  const th=document.getElementById('thresholdAnalysis');th.replaceChildren();
+  if(n<10){const p=document.createElement('p');p.className='empty';p.textContent='Il faut au moins 10 manches pour afficher des fréquences.';th.appendChild(p);}
+  else thresholds.forEach(t=>{
+    const hits=sample.filter(t.test).length,rate=100*hits/n;
+    const wrap=document.createElement('div');
+    const line=document.createElement('div');line.className='analytics-line';
+    const label=document.createElement('span');label.textContent=t.label;
+    const value=document.createElement('strong');value.textContent=hits+'/'+n+' · '+rate.toFixed(1)+'%';
+    line.append(label,value);
+    const bar=document.createElement('div');bar.className='analytics-bar';
+    const fill=document.createElement('span');fill.style.width=rate+'%';bar.appendChild(fill);
+    wrap.append(line,bar);th.appendChild(wrap);
+  });
+  const buckets=[
+    {label:'1.00–1.49x',test:v=>v>=1&&v<1.5},
+    {label:'1.50–1.99x',test:v=>v>=1.5&&v<2},
+    {label:'2.00–4.99x',test:v=>v>=2&&v<5},
+    {label:'5.00–9.99x',test:v=>v>=5&&v<10},
+    {label:'10.00x et +',test:v=>v>=10}
+  ];
+  const ranges=document.getElementById('rangeAnalysis');ranges.replaceChildren();
+  if(!n){const p=document.createElement('p');p.className='empty';p.textContent='Aucun résultat à analyser.';ranges.appendChild(p);}
+  buckets.forEach(b=>{
+    const hits=sample.filter(b.test).length,rate=n?100*hits/n:0;
+    const row=document.createElement('div');row.className='analytics-line';
+    const label=document.createElement('span');label.textContent=b.label;
+    const value=document.createElement('strong');value.textContent=hits+' · '+(n?rate.toFixed(1):'0.0')+'%';
+    row.append(label,value);ranges.appendChild(row);
+  });
+  const trend=document.getElementById('trendAnalysis');
+  if(n<10){trend.textContent='Pas assez de résultats pour comparer deux périodes.';}
+  else{
+    const half=Math.floor(n/2),recent=sample.slice(0,half),older=sample.slice(half);
+    const recentLow=100*recent.filter(v=>v<2).length/recent.length;
+    const olderLow=100*older.filter(v=>v<2).length/older.length;
+    const diff=recentLow-olderLow;
+    trend.textContent='Résultats sous 2x : '+recentLow.toFixed(1)+'% dans la moitié la plus récente, contre '+olderLow.toFixed(1)+'% dans la moitié précédente. Écart : '+(diff>0?'+':'')+diff.toFixed(1)+' points. Cela décrit un changement dans l’échantillon, sans annoncer le prochain résultat.';
+  }
+  const back=document.getElementById('backtestAnalysis');back.replaceChildren();
+  const history=results.slice().reverse();
+  const testCount=Math.max(0,history.length-20);
+  if(testCount<10){back.textContent='Ajoute davantage de manches : il faut au moins 30 résultats pour effectuer ce contrôle avec 10 comparaisons minimum.';}
+  else{
+    thresholds.forEach(t=>{
+      let brier=0,observations=0;
+      for(let i=20;i<history.length;i++){
+        const prior=history.slice(i-20,i);
+        const probability=prior.filter(t.test).length/20;
+        const actual=t.test(history[i])?1:0;
+        brier+=(probability-actual)*(probability-actual);observations++;
+      }
+      const line=document.createElement('div');line.className='analytics-line';
+      const label=document.createElement('span');label.textContent=t.label+' · erreur Brier';
+      const value=document.createElement('strong');value.textContent=(brier/observations).toFixed(3)+' ('+observations+' tests)';
+      line.append(label,value);back.appendChild(line);
+    });
+    const note=document.createElement('p');note.className='muted';note.textContent='Chaque comparaison utilise uniquement les 20 manches qui précèdent la manche testée. Un score proche de 0 est meilleur ; il n’est pas une probabilité de réussite.';back.appendChild(note);
+  }
+}
+
 function update(){
   const n=results.length;
   const avg=n?results.reduce((a,b)=>a+b,0)/n:null;
@@ -373,7 +476,7 @@ function update(){
   document.getElementById('currentRun').textContent=currentRun();
   document.getElementById('longLow').textContent=longestRun('under2');
   document.getElementById('longHigh').textContent=longestRun('over2');
-  renderDistribution();drawChart();renderHistory();renderAlertSettings();
+  renderDistribution();drawChart();renderHistory();renderAlertSettings();renderAnalytics();
 }
 function renderHistory(){
   const host=document.getElementById('history');host.replaceChildren();
@@ -422,6 +525,7 @@ document.getElementById('saveAlert').addEventListener('click',async()=>{
   saveSettings();renderAlertSettings();
 });
 document.getElementById('historyLimit').addEventListener('change',renderHistory);
+document.getElementById('analysisWindow').addEventListener('change',renderAnalytics);
 document.getElementById('clearBtn').addEventListener('click',()=>{
   if(!results.length)return;
   if(!confirm('Effacer définitivement tous les résultats enregistrés sur cet appareil ?'))return;
