@@ -2,179 +2,308 @@
 <html lang="fr">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="theme-color" content="#101827">
-<title>Lucky Jet Analyst</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b1423">
+<title>Lucky Jet Analyst — Dashboard</title>
 <style>
-:root{color-scheme:dark;--bg:#101827;--card:#1d2a3d;--accent:#27e0a0;--muted:#b9c5d5}
+:root{color-scheme:dark;--bg:#0b1423;--panel:#152238;--panel2:#1b2c45;--line:#2b405d;--mint:#37e6aa;--blue:#71b7ff;--text:#f5f8fc;--muted:#a9b8cc;--gold:#ffd166;--red:#ff7185}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:18px}
-.container{max-width:720px;margin:auto}
-h1{color:var(--accent);text-align:center;margin-bottom:6px}
-.subtitle{text-align:center;color:var(--muted);margin-top:0}
-.card{background:var(--card);padding:18px;border-radius:14px;margin:15px 0}
-input,button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:8px;font-size:16px}
-input{background:#fff;color:#172033}
-button{background:var(--accent);color:#102019;font-weight:bold;cursor:pointer}
-button.secondary{background:#34445c;color:#fff}
-button.danger{background:#7b3440;color:#fff}
-.result{font-size:32px;text-align:center;color:var(--accent);font-weight:bold}
-.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
-.stat{background:#142033;border-radius:10px;padding:12px;text-align:center}
-.stat strong{display:block;font-size:20px;color:var(--accent);margin-bottom:4px}
-.stat span,small{color:var(--muted)}
-.history{max-height:280px;overflow:auto}
-.history-row{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #34445c}
-.empty{text-align:center;color:var(--muted)}
-.note{font-size:13px;line-height:1.5;color:var(--muted)}
-.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.actions button{margin-top:0}
-@media(max-width:420px){body{padding:12px}.card{padding:15px}.stats{gap:8px}}
+body{margin:0;padding:18px;background:radial-gradient(circle at top,#1a2d48 0,#0b1423 45%);color:var(--text);font-family:Inter,system-ui,-apple-system,Arial,sans-serif}
+.wrap{max-width:1000px;margin:auto}
+header{text-align:center;padding:18px 0 8px}
+h1{margin:0;color:var(--mint);font-size:clamp(27px,5vw,38px)}
+.subtitle{color:var(--muted);margin:8px 0 0}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.card{background:rgba(21,34,56,.96);border:1px solid var(--line);border-radius:16px;padding:17px;margin:14px 0;box-shadow:0 8px 24px #0002}
+.card h2{font-size:17px;margin:0 0 14px}
+.metric{background:var(--panel2);padding:14px;border-radius:12px;min-width:0}
+.metric strong{display:block;color:var(--mint);font-size:clamp(20px,3vw,27px);overflow-wrap:anywhere}
+.metric span{display:block;color:var(--muted);font-size:12px;margin-top:5px}
+form .fields,.alert-fields{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end}
+label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+input,select,button{font:inherit;border-radius:10px;padding:12px;border:1px solid var(--line)}
+input,select{width:100%;background:#0e1a2c;color:var(--text)}
+button{background:var(--mint);border:0;color:#092018;font-weight:750;cursor:pointer}
+button.secondary{background:#314764;color:#fff}
+button.danger{background:#753b4a;color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+form button{min-width:175px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.statline{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.statline:last-child{border-bottom:0}
+.barrow{display:grid;grid-template-columns:92px 1fr 52px;gap:9px;align-items:center;margin:12px 0;font-size:13px}
+.track{height:12px;border-radius:20px;background:#0d192a;overflow:hidden}
+.fill{height:100%;background:linear-gradient(90deg,#27c994,#71edbf);border-radius:20px;min-width:0}
+.chart-wrap{height:230px;position:relative}
+canvas{width:100%;height:100%;display:block}
+.history-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.history{max-height:360px;overflow:auto;margin-top:12px}
+.history-row{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}
+.pill{font-size:12px;padding:4px 8px;border-radius:30px;background:#263b56;color:#dce9f7}
+.empty{text-align:center;color:var(--muted);padding:16px}
+.actions{display:flex;gap:10px;flex-wrap:wrap}
+.actions button{flex:1;min-width:130px}
+.alert-fields{grid-template-columns:1fr 1fr auto}
+.status{font-size:12px;color:var(--muted);margin-top:9px}
+.notice{border-left:3px solid var(--gold);padding-left:12px}
+footer{padding:5px 4px 28px}
+@media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.alert-fields{grid-template-columns:1fr 1fr}.alert-fields button{grid-column:1/-1}}
+@media(max-width:430px){body{padding:12px}.card{padding:14px}.grid{gap:8px}.metric{padding:11px}.barrow{grid-template-columns:75px 1fr 42px;gap:6px}form .fields{grid-template-columns:1fr}form button{width:100%}.history-row{grid-template-columns:1fr auto}.history-row .pill{display:none}}
 </style>
 </head>
 <body>
-<div class="container">
+<div class="wrap">
+<header>
 <h1>🚀 Lucky Jet Analyst</h1>
-<p class="subtitle">Tableau de bord d'analyse des multiplicateurs</p>
+<p class="subtitle">Analyse descriptive des multiplicateurs saisis</p>
+</header>
 
 <section class="card">
-<h3>Ajouter un résultat observé</h3>
+<h2>Ajouter un multiplicateur observé</h2>
 <form id="resultForm">
-<label for="multiplier">Multiplicateur observé (minimum 1.00x)</label>
-<input id="multiplier" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Exemple : 2.45" required>
-<button type="submit">Enregistrer le résultat</button>
-</form>
-</section>
-
-<section class="card">
-<h3>Analyse descriptive</h3>
-<div class="result" id="average">0.00x</div>
-<p class="subtitle">Moyenne des résultats enregistrés</p>
-<div class="stats">
-<div class="stat"><strong id="count">0</strong><span>Résultats</span></div>
-<div class="stat"><strong id="median">—</strong><span>Médiane</span></div>
-<div class="stat"><strong id="low">0</strong><span>En dessous de 2x</span></div>
-<div class="stat"><strong id="high">0</strong><span>À partir de 2x</span></div>
+<div class="fields">
+<div><label for="multiplier">Valeur du résultat (minimum 1.00x)</label><input id="multiplier" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Ex. 2.45" required></div>
+<button type="submit">＋ Enregistrer</button>
 </div>
+</form>
+<p class="muted">Saisis les résultats dans l'ordre où tu les observes. Le plus récent sera affiché en premier.</p>
+</section>
+
+<section class="grid" aria-label="Indicateurs statistiques">
+<div class="metric"><strong id="count">0</strong><span>Résultats enregistrés</span></div>
+<div class="metric"><strong id="average">—</strong><span>Moyenne</span></div>
+<div class="metric"><strong id="median">—</strong><span>Médiane</span></div>
+<div class="metric"><strong id="range">—</strong><span>Minimum / maximum</span></div>
 </section>
 
 <section class="card">
-<h3>Historique</h3>
-<div class="actions">
-<button class="secondary" id="exportBtn" type="button">Exporter CSV</button>
-<button class="danger" id="clearBtn" type="button">Effacer l'historique</button>
+<h2>Répartition des multiplicateurs</h2>
+<div id="distribution"><p class="empty">Ajoute des résultats pour voir leur répartition.</p></div>
+<div class="statline"><span>Inférieurs à 2x</span><strong id="under2">0 (0%)</strong></div>
+<div class="statline"><span>À partir de 2x</span><strong id="over2">0 (0%)</strong></div>
+</section>
+
+<section class="card">
+<h2>Évolution des derniers résultats</h2>
+<div class="chart-wrap"><canvas id="trendChart" role="img" aria-label="Graphique des multiplicateurs récents"></canvas></div>
+<p class="muted">Le graphique présente jusqu'aux 30 résultats les plus récents, dans l'ordre chronologique.</p>
+</section>
+
+<section class="card">
+<h2>Analyse des séries observées</h2>
+<div class="statline"><span>Série actuelle</span><strong id="currentRun">—</strong></div>
+<div class="statline"><span>Plus longue série sous 2x</span><strong id="longLow">0</strong></div>
+<div class="statline"><span>Plus longue série à partir de 2x</span><strong id="longHigh">0</strong></div>
+<p class="muted">Une série désigne uniquement des catégories consécutives dans l'historique. Elle ne prédit pas le résultat suivant.</p>
+</section>
+
+<section class="card">
+<h2>Alerte de seuil (pendant que la page est ouverte)</h2>
+<div class="alert-fields">
+<div><label for="threshold">Alerter à partir de</label><input id="threshold" type="number" min="1" step="0.1" value="5"></div>
+<div><label for="alertMode">Mode d'alerte</label><select id="alertMode"><option value="onscreen">Message à l'écran</option><option value="notification">Notification navigateur</option></select></div>
+<button type="button" id="saveAlert">Enregistrer</button>
+</div>
+<p class="status" id="alertStatus">Alerte désactivée jusqu'à l'enregistrement du seuil.</p>
+</section>
+
+<section class="card">
+<div class="history-head">
+<h2 style="margin:0">Historique</h2>
+<div style="min-width:125px"><label for="historyLimit">Afficher</label><select id="historyLimit"><option value="20">20 derniers</option><option value="50">50 derniers</option><option value="all">Tout</option></select></div>
+</div>
+<div class="actions" style="margin-top:13px">
+<button type="button" class="secondary" id="exportBtn">Exporter CSV</button>
+<button type="button" class="secondary" id="backupBtn">Sauvegarde JSON</button>
+<button type="button" class="danger" id="clearBtn">Effacer l'historique</button>
 </div>
 <div class="history" id="history" aria-live="polite"><p class="empty">Aucun résultat enregistré.</p></div>
 </section>
 
-<section class="card">
-<p class="note"><strong>Information :</strong> les données sont enregistrées dans le stockage local de ce navigateur sur cet appareil. Elles ne sont pas synchronisées entre appareils. Les statistiques décrivent uniquement les résultats saisis. Les résultats passés ne permettent pas de prédire le prochain multiplicateur et aucun signal de pari n'est garanti.</p>
-</section>
+<footer>
+<p class="muted notice"><strong>Limites et transparence :</strong> l'application analyse uniquement les valeurs saisies manuellement. Les données sont conservées localement dans ce navigateur et ne sont pas synchronisées. Elle ne se connecte pas à ton compte 1win, ne collecte pas automatiquement les manches et ne prédit pas le prochain multiplicateur. Les résultats passés ne garantissent aucun résultat futur. Les alertes signalent uniquement un seuil que tu as choisi ; elles ne constituent pas des conseils de pari.</p>
+</footer>
 </div>
 
 <script>
 const STORAGE_KEY = 'luckyJetAnalystResults';
+const SETTINGS_KEY = 'luckyJetAnalystSettings';
 let results = loadResults();
+let settings = loadSettings();
 
-function loadResults() {
-  try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    if (!Array.isArray(saved)) return [];
-    return saved.filter(v => typeof v === 'number' && Number.isFinite(v) && v >= 1);
-  } catch (error) {
-    return [];
-  }
+function loadResults(){
+  try{
+    const data=JSON.parse(localStorage.getItem(STORAGE_KEY)||'[]');
+    return Array.isArray(data)?data.filter(v=>typeof v==='number'&&Number.isFinite(v)&&v>=1):[];
+  }catch(e){return [];}
 }
-
-function saveResults() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
-  } catch (error) {
-    alert("La sauvegarde locale est indisponible sur ce navigateur.");
-  }
+function loadSettings(){
+  try{return Object.assign({threshold:5,mode:'onscreen',enabled:false},JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}'));}
+  catch(e){return {threshold:5,mode:'onscreen',enabled:false};}
 }
-
-function median(values) {
-  if (!values.length) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+function saveResults(){
+  try{localStorage.setItem(STORAGE_KEY,JSON.stringify(results));}
+  catch(e){alert('Impossible de sauvegarder dans le stockage local de ce navigateur.');}
 }
-
-function update() {
-  const count = results.length;
-  const sum = results.reduce((a, b) => a + b, 0);
-  const avg = count ? sum / count : 0;
-  const low = results.filter(x => x < 2).length;
-  const high = count - low;
-  const med = median(results);
-
-  document.getElementById('average').textContent = avg.toFixed(2) + 'x';
-  document.getElementById('count').textContent = String(count);
-  document.getElementById('median').textContent = med === null ? '—' : med.toFixed(2) + 'x';
-  document.getElementById('low').textContent = String(low);
-  document.getElementById('high').textContent = String(high);
-
-  const history = document.getElementById('history');
-  history.replaceChildren();
-  if (!count) {
-    const empty = document.createElement('p');
-    empty.className = 'empty';
-    empty.textContent = 'Aucun résultat enregistré.';
-    history.appendChild(empty);
-    return;
+function saveSettings(){
+  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify(settings));}
+  catch(e){alert('Impossible de sauvegarder les paramètres sur cet appareil.');}
+}
+function median(values){
+  if(!values.length)return null;
+  const a=[...values].sort((x,y)=>x-y),m=Math.floor(a.length/2);
+  return a.length%2?a[m]:(a[m-1]+a[m])/2;
+}
+function pct(n,total){return total?(100*n/total).toFixed(1)+'%':'0%';}
+function category(v){return v<2?'under2':'over2';}
+function longestRun(key){
+  let best=0,current=0;
+  for(const value of results){
+    if(category(value)===key){current++;best=Math.max(best,current);}
+    else current=0;
   }
-
-  results.forEach((value, index) => {
-    const row = document.createElement('div');
-    row.className = 'history-row';
-    const label = document.createElement('span');
-    label.textContent = 'Résultat ' + (count - index);
-    const amount = document.createElement('strong');
-    amount.textContent = value.toFixed(2) + 'x';
-    row.append(label, amount);
-    history.appendChild(row);
+  return best;
+}
+function currentRun(){
+  if(!results.length)return '—';
+  const key=category(results[0]);
+  let n=0;
+  for(const value of results){if(category(value)===key)n++;else break;}
+  return n+' résultat(s) '+(key==='under2'?'consécutif(s) sous 2x':'consécutif(s) à partir de 2x');
+}
+function renderDistribution(){
+  const buckets=[
+    {label:'1.00–1.49x',test:v=>v<1.5},
+    {label:'1.50–1.99x',test:v=>v>=1.5&&v<2},
+    {label:'2.00–4.99x',test:v=>v>=2&&v<5},
+    {label:'5.00x et +',test:v=>v>=5}
+  ];
+  const host=document.getElementById('distribution');
+  host.replaceChildren();
+  if(!results.length){const p=document.createElement('p');p.className='empty';p.textContent='Ajoute des résultats pour voir leur répartition.';host.appendChild(p);return;}
+  buckets.forEach(b=>{
+    const n=results.filter(b.test).length;
+    const row=document.createElement('div');row.className='barrow';
+    const label=document.createElement('span');label.textContent=b.label;
+    const track=document.createElement('div');track.className='track';
+    const fill=document.createElement('div');fill.className='fill';fill.style.width=pct(n,results.length);
+    track.appendChild(fill);
+    const value=document.createElement('strong');value.textContent=n+' · '+pct(n,results.length);
+    row.append(label,track,value);host.appendChild(row);
   });
 }
-
-document.getElementById('resultForm').addEventListener('submit', event => {
+function drawChart(){
+  const canvas=document.getElementById('trendChart');
+  const rect=canvas.getBoundingClientRect();
+  const ratio=window.devicePixelRatio||1;
+  const width=Math.max(280,rect.width),height=Math.max(160,rect.height);
+  canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
+  const ctx=canvas.getContext('2d');ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,width,height);
+  if(!results.length){
+    ctx.fillStyle='#a9b8cc';ctx.font='13px system-ui';ctx.textAlign='center';
+    ctx.fillText('Aucune donnée à afficher',width/2,height/2);return;
+  }
+  const values=results.slice(0,30).reverse();
+  const max=Math.max(5,...values);
+  const left=35,right=12,top=12,bottom=27;
+  const plotW=width-left-right,plotH=height-top-bottom;
+  ctx.font='10px system-ui';ctx.textAlign='right';ctx.fillStyle='#a9b8cc';ctx.strokeStyle='#2b405d';ctx.lineWidth=1;
+  [0,0.5,1].forEach(frac=>{
+    const y=top+plotH*frac;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(width-right,y);ctx.stroke();
+    ctx.fillText((max*(1-frac)).toFixed(1)+'x',left-5,y+3);
+  });
+  const points=values.map((v,i)=>({x:left+(values.length===1?plotW/2:i*plotW/(values.length-1)),y:top+plotH-(v/max)*plotH}));
+  ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));
+  ctx.strokeStyle='#37e6aa';ctx.lineWidth=2.5;ctx.stroke();
+  points.forEach(p=>{ctx.beginPath();ctx.arc(p.x,p.y,3,0,Math.PI*2);ctx.fillStyle='#71b7ff';ctx.fill();});
+  ctx.textAlign='center';ctx.fillStyle='#a9b8cc';
+  ctx.fillText('Ancien',left,height-7);ctx.fillText('Récent',width-right,height-7);
+}
+function update(){
+  const n=results.length;
+  const avg=n?results.reduce((a,b)=>a+b,0)/n:null;
+  const med=median(results);
+  const low=results.filter(v=>v<2).length,high=n-low;
+  document.getElementById('count').textContent=n;
+  document.getElementById('average').textContent=avg===null?'—':avg.toFixed(2)+'x';
+  document.getElementById('median').textContent=med===null?'—':med.toFixed(2)+'x';
+  document.getElementById('range').textContent=n?Math.min(...results).toFixed(2)+'x / '+Math.max(...results).toFixed(2)+'x':'—';
+  document.getElementById('under2').textContent=low+' ('+pct(low,n)+')';
+  document.getElementById('over2').textContent=high+' ('+pct(high,n)+')';
+  document.getElementById('currentRun').textContent=currentRun();
+  document.getElementById('longLow').textContent=longestRun('under2');
+  document.getElementById('longHigh').textContent=longestRun('over2');
+  renderDistribution();drawChart();renderHistory();renderAlertSettings();
+}
+function renderHistory(){
+  const host=document.getElementById('history');host.replaceChildren();
+  if(!results.length){const p=document.createElement('p');p.className='empty';p.textContent='Aucun résultat enregistré.';host.appendChild(p);return;}
+  const limit=document.getElementById('historyLimit').value;
+  const shown=limit==='all'?results:results.slice(0,Number(limit));
+  shown.forEach((value,index)=>{
+    const row=document.createElement('div');row.className='history-row';
+    const label=document.createElement('span');label.textContent='N° '+(results.length-index);
+    const amount=document.createElement('strong');amount.textContent=value.toFixed(2)+'x';
+    const tag=document.createElement('span');tag.className='pill';tag.textContent=value<2?'Sous 2x':value<5?'2x à 4.99x':'5x et +';
+    row.append(label,amount,tag);host.appendChild(row);
+  });
+}
+function renderAlertSettings(){
+  document.getElementById('threshold').value=settings.threshold;
+  document.getElementById('alertMode').value=settings.mode;
+  document.getElementById('alertStatus').textContent=settings.enabled?
+    'Alerte active dès '+Number(settings.threshold).toFixed(2)+'x. Elle fonctionne uniquement lorsque cette page est ouverte.':
+    'Alerte désactivée. Choisis un seuil puis appuie sur Enregistrer.';
+}
+function triggerAlert(value){
+  if(!settings.enabled||value<Number(settings.threshold))return;
+  const message='Résultat observé : '+value.toFixed(2)+'x (seuil : '+Number(settings.threshold).toFixed(2)+'x).';
+  if(settings.mode==='notification'&&'Notification'in window&&Notification.permission==='granted'){
+    new Notification('Lucky Jet Analyst',{body:message});
+  }else{
+    alert(message);
+  }
+}
+document.getElementById('resultForm').addEventListener('submit',event=>{
   event.preventDefault();
-  const input = document.getElementById('multiplier');
-  const value = Number(input.value);
-  if (!Number.isFinite(value) || value < 1) {
-    alert('Entre un multiplicateur valide supérieur ou égal à 1.');
-    return;
+  const input=document.getElementById('multiplier');
+  const value=Number(input.value);
+  if(!Number.isFinite(value)||value<1){alert('Entre un multiplicateur valide supérieur ou égal à 1.');return;}
+  const clean=Math.round(value*100)/100;
+  results.unshift(clean);saveResults();input.value='';update();triggerAlert(clean);
+});
+document.getElementById('saveAlert').addEventListener('click',async()=>{
+  const threshold=Number(document.getElementById('threshold').value);
+  if(!Number.isFinite(threshold)||threshold<1){alert('Le seuil doit être supérieur ou égal à 1.');return;}
+  settings.threshold=threshold;settings.mode=document.getElementById('alertMode').value;settings.enabled=true;
+  if(settings.mode==='notification'&&'Notification'in window&&Notification.permission==='default'){
+    try{await Notification.requestPermission();}catch(e){}
   }
-  results.unshift(Math.round(value * 100) / 100);
-  saveResults();
-  input.value = '';
-  update();
+  saveSettings();renderAlertSettings();
 });
-
-document.getElementById('clearBtn').addEventListener('click', () => {
-  if (!results.length) return;
-  if (!confirm("Effacer définitivement l'historique enregistré sur cet appareil ?")) return;
-  results = [];
-  saveResults();
-  update();
+document.getElementById('historyLimit').addEventListener('change',renderHistory);
+document.getElementById('clearBtn').addEventListener('click',()=>{
+  if(!results.length)return;
+  if(!confirm('Effacer définitivement tous les résultats enregistrés sur cet appareil ?'))return;
+  results=[];saveResults();update();
 });
-
-document.getElementById('exportBtn').addEventListener('click', () => {
-  if (!results.length) {
-    alert('Aucun résultat à exporter.');
-    return;
-  }
-  const rows = ['numero,multiplicateur'];
-  results.forEach((value, index) => rows.push((results.length - index) + ',' + value.toFixed(2)));
-  const blob = new Blob(['\uFEFF' + rows.join('\n')], {type:'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = 'historique-lucky-jet.csv';
-  link.click();
-  URL.revokeObjectURL(url);
+document.getElementById('exportBtn').addEventListener('click',()=>{
+  if(!results.length){alert('Aucun résultat à exporter.');return;}
+  const lines=['numero,multiplicateur'];
+  results.forEach((v,i)=>lines.push((results.length-i)+','+v.toFixed(2)));
+  downloadFile('historique-lucky-jet.csv','\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8;');
 });
-
+document.getElementById('backupBtn').addEventListener('click',()=>{
+  const backup={application:'Lucky Jet Analyst',exportedAt:new Date().toISOString(),results:results,settings:settings};
+  downloadFile('sauvegarde-lucky-jet.json',JSON.stringify(backup,null,2),'application/json');
+});
+function downloadFile(name,content,type){
+  const blob=new Blob([content],{type:type});const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+window.addEventListener('resize',drawChart);
 update();
 </script>
 </body>
