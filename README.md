@@ -31,7 +31,7 @@ Les résultats et les paramètres d'alerte sont enregistrés dans le stockage lo
 
 L'application effectue des calculs descriptifs sur les valeurs saisies manuellement. Elle ne se connecte pas à un compte 1win, ne collecte pas automatiquement les manches et ne prédit pas les prochains multiplicateurs. Les séries et tendances affichées décrivent uniquement le passé ; elles ne garantissent aucun résultat futur et ne constituent pas un conseil de pari.
 
-Les alertes signalent uniquement qu'un multiplicateur saisi a atteint le seuil choisi. Elles ne surveillent pas 1win en arrière-plan. Toute future collecte de données devra s'appuyer sur une source explicitement autorisée et documentée, sans contourner les protections d'un site ni accéder à des comptes ou sessions privés.
+Les alertes signalent uniquement qu'un multiplicateur saisi a atteint le seuil choisi. Elles ne surveillent pas 1win en arrière-plan. Les notifications du navigateur peuvent nécessiter l'autorisation de l'utilisateur et, sur iPhone, l'ouverture de l'application web depuis l'écran d'accueil. Toute future collecte de données devra s'appuyer sur une source explicitement autorisée et documentée, sans contourner les protections d'un site ni accéder à des comptes ou sessions privés.
 
 ## Publication avec GitHub Pages
 
