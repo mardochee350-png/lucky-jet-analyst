@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#101827">
+<title>Lucky Jet Analyst</title>
+<style>
+:root{color-scheme:dark;--bg:#101827;--card:#1d2a3d;--accent:#27e0a0;--muted:#b9c5d5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:#fff;font-family:Arial,sans-serif;padding:18px}
+.container{max-width:720px;margin:auto}
+h1{color:var(--accent);text-align:center;margin-bottom:6px}
+.subtitle{text-align:center;color:var(--muted);margin-top:0}
+.card{background:var(--card);padding:18px;border-radius:14px;margin:15px 0}
+input,button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:8px;font-size:16px}
+input{background:#fff;color:#172033}
+button{background:var(--accent);color:#102019;font-weight:bold;cursor:pointer}
+button.secondary{background:#34445c;color:#fff}
+button.danger{background:#7b3440;color:#fff}
+.result{font-size:32px;text-align:center;color:var(--accent);font-weight:bold}
+.stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+.stat{background:#142033;border-radius:10px;padding:12px;text-align:center}
+.stat strong{display:block;font-size:20px;color:var(--accent);margin-bottom:4px}
+.stat span,small{color:var(--muted)}
+.history{max-height:280px;overflow:auto}
+.history-row{display:flex;justify-content:space-between;gap:12px;padding:9px 2px;border-bottom:1px solid #34445c}
+.empty{text-align:center;color:var(--muted)}
+.note{font-size:13px;line-height:1.5;color:var(--muted)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.actions button{margin-top:0}
+@media(max-width:420px){body{padding:12px}.card{padding:15px}.stats{gap:8px}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🚀 Lucky Jet Analyst</h1>
+<p class="subtitle">Tableau de bord d'analyse des multiplicateurs</p>
+
+<section class="card">
+<h3>Ajouter un résultat observé</h3>
+<form id="resultForm">
+<label for="multiplier">Multiplicateur observé (minimum 1.00x)</label>
+<input id="multiplier" type="number" min="1" step="0.01" inputmode="decimal" placeholder="Exemple : 2.45" required>
+<button type="submit">Enregistrer le résultat</button>
+</form>
+</section>
+
+<section class="card">
+<h3>Analyse descriptive</h3>
+<div class="result" id="average">0.00x</div>
+<p class="subtitle">Moyenne des résultats enregistrés</p>
+<div class="stats">
+<div class="stat"><strong id="count">0</strong><span>Résultats</span></div>
+<div class="stat"><strong id="median">—</strong><span>Médiane</span></div>
+<div class="stat"><strong id="low">0</strong><span>En dessous de 2x</span></div>
+<div class="stat"><strong id="high">0</strong><span>À partir de 2x</span></div>
+</div>
+</section>
+
+<section class="card">
+<h3>Historique</h3>
+<div class="actions">
+<button class="secondary" id="exportBtn" type="button">Exporter CSV</button>
+<button class="danger" id="clearBtn" type="button">Effacer l'historique</button>
+</div>
+<div class="history" id="history" aria-live="polite"><p class="empty">Aucun résultat enregistré.</p></div>
+</section>
+
+<section class="card">
+<p class="note"><strong>Information :</strong> les données sont enregistrées dans le stockage local de ce navigateur sur cet appareil. Elles ne sont pas synchronisées entre appareils. Les statistiques décrivent uniquement les résultats saisis. Les résultats passés ne permettent pas de prédire le prochain multiplicateur et aucun signal de pari n'est garanti.</p>
+</section>
+</div>
+
+<script>
+const STORAGE_KEY = 'luckyJetAnalystResults';
+let results = loadResults();
+
+function loadResults() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    if (!Array.isArray(saved)) return [];
+    return saved.filter(v => typeof v === 'number' && Number.isFinite(v) && v >= 1);
+  } catch (error) {
+    return [];
+  }
+}
+
+function saveResults() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(results));
+  } catch (error) {
+    alert("La sauvegarde locale est indisponible sur ce navigateur.");
+  }
+}
+
+function median(values) {
+  if (!values.length) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const middle = Math.floor(sorted.length / 2);
+  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+}
+
+function update() {
+  const count = results.length;
+  const sum = results.reduce((a, b) => a + b, 0);
+  const avg = count ? sum / count : 0;
+  const low = results.filter(x => x < 2).length;
+  const high = count - low;
+  const med = median(results);
+
+  document.getElementById('average').textContent = avg.toFixed(2) + 'x';
+  document.getElementById('count').textContent = String(count);
+  document.getElementById('median').textContent = med === null ? '—' : med.toFixed(2) + 'x';
+  document.getElementById('low').textContent = String(low);
+  document.getElementById('high').textContent = String(high);
+
+  const history = document.getElementById('history');
+  history.replaceChildren();
+  if (!count) {
+    const empty = document.createElement('p');
+    empty.className = 'empty';
+    empty.textContent = 'Aucun résultat enregistré.';
+    history.appendChild(empty);
+    return;
+  }
+
+  results.forEach((value, index) => {
+    const row = document.createElement('div');
+    row.className = 'history-row';
+    const label = document.createElement('span');
+    label.textContent = 'Résultat ' + (count - index);
+    const amount = document.createElement('strong');
+    amount.textContent = value.toFixed(2) + 'x';
+    row.append(label, amount);
+    history.appendChild(row);
+  });
+}
+
+document.getElementById('resultForm').addEventListener('submit', event => {
+  event.preventDefault();
+  const input = document.getElementById('multiplier');
+  const value = Number(input.value);
+  if (!Number.isFinite(value) || value < 1) {
+    alert('Entre un multiplicateur valide supérieur ou égal à 1.');
+    return;
+  }
+  results.unshift(Math.round(value * 100) / 100);
+  saveResults();
+  input.value = '';
+  update();
+});
+
+document.getElementById('clearBtn').addEventListener('click', () => {
+  if (!results.length) return;
+  if (!confirm("Effacer définitivement l'historique enregistré sur cet appareil ?")) return;
+  results = [];
+  saveResults();
+  update();
+});
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  if (!results.length) {
+    alert('Aucun résultat à exporter.');
+    return;
+  }
+  const rows = ['numero,multiplicateur'];
+  results.forEach((value, index) => rows.push((results.length - index) + ',' + value.toFixed(2)));
+  const blob = new Blob(['\uFEFF' + rows.join('\n')], {type:'text/csv;charset=utf-8;'});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'historique-lucky-jet.csv';
+  link.click();
+  URL.revokeObjectURL(url);
+});
+
+update();
+</script>
+</body>
+</html>
