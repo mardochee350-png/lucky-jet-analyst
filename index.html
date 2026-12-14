@@ -114,7 +114,7 @@ footer{padding:5px 4px 28px}
 <p class="muted">Connecte ici un flux JSON public ou un fournisseur qui t'a autorisé à utiliser son API. La synchronisation fonctionne pendant que cette page reste ouverte. L'application ne se connecte pas à ton compte 1win.</p>
 <div class="api-grid">
 <div class="wide"><label for="apiUrl">Adresse du flux JSON (HTTPS)</label><input id="apiUrl" type="url" inputmode="url" placeholder="https://fournisseur.example/api/results"></div>
-<div><label for="apiInterval">Fréquence de vérification</label><select id="apiInterval"><option value="0" selected>Manuelle uniquement</option><option value="10800">Toutes les 3 heures</option></select></div>
+<div><label for="apiInterval">Fréquence de vérification</label><select id="apiInterval"><option value="0">Manuelle uniquement</option><option value="10800" selected>Toutes les 3 heures</option></select></div>
 <div><label for="apiKey">Clé API (facultative)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Clé fournie par le service"></div>
 </div>
 <div class="api-actions">
@@ -257,7 +257,7 @@ function startApiSync(){
   const seconds=Number(document.getElementById('apiInterval').value);
   if(seconds>0){
     const projected=Math.ceil((30*24*60*60)/seconds);
-    if(projected>API_LOCAL_MONTHLY_LIMIT){setApiStatus('Fréquence refusée : elle pourrait dépasser la limite mensuelle de sécurité.','err');return;}
+    if(apiQuota.count+projected>API_LOCAL_MONTHLY_LIMIT){setApiStatus('Fréquence refusée : avec les requêtes déjà utilisées, elle pourrait dépasser la limite mensuelle de sécurité.','err');return;}
     apiTimer=setInterval(syncApi,seconds*1000);
     setApiStatus('Synchronisation automatique toutes les 3 heures pendant que la page reste ouverte.','ok');
   }
