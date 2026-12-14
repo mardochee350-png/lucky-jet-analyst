@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0b1423">\n<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n<link rel="manifest" href="./manifest.webmanifest">
+<meta name="theme-color" content="#0b1423">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.webmanifest">
 <title>Lucky Jet Analyst — Dashboard</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1423;--panel:#152238;--panel2:#1b2c45;--line:#2b405d;--mint:#37e6aa;--blue:#71b7ff;--text:#f5f8fc;--muted:#a9b8cc;--gold:#ffd166;--red:#ff7185}
@@ -193,7 +196,12 @@ const API_QUOTA_KEY = 'luckyJetApiQuota';
 const API_LOCAL_MONTHLY_LIMIT = 270;
 let results = loadResults();
 let settings = loadSettings();
-let apiTimer = null;\nlet nextSyncAt = null;\nconst ANALYSIS_REFRESH_MS = 3 * 60 * 60 * 1000;\nlet nextAnalysisAt = Date.now() + ANALYSIS_REFRESH_MS;\nlet analysisTimer = null;\nlet countdownTimer = null;
+let apiTimer = null;
+let nextSyncAt = null;
+const ANALYSIS_REFRESH_MS = 3 * 60 * 60 * 1000;
+let nextAnalysisAt = Date.now() + ANALYSIS_REFRESH_MS;
+let analysisTimer = null;
+let countdownTimer = null;
 let apiKeyMemory = '';
 let apiSeen = new Set(loadApiSeen());
 
@@ -309,7 +317,9 @@ document.getElementById('connectApi').addEventListener('click',async()=>{
   if(ok)startApiSync();
 });
 document.getElementById('stopApi').addEventListener('click',stopApiSync);
-window.addEventListener('pagehide',()=>{if(apiTimer)clearInterval(apiTimer);if(countdownTimer)clearInterval(countdownTimer);if(analysisTimer)clearInterval(analysisTimer);});\nwindow.addEventListener('pageshow',()=>{if(!countdownTimer)startScheduleClocks();renderSchedule();});\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden){renderSchedule();if(nextAnalysisAt<=Date.now()){renderAnalytics();nextAnalysisAt=Date.now()+ANALYSIS_REFRESH_MS;}if(nextSyncAt&&nextSyncAt<=Date.now()&&!apiTimer){nextSyncAt=null;renderSchedule();}}});
+window.addEventListener('pagehide',()=>{if(apiTimer)clearInterval(apiTimer);if(countdownTimer)clearInterval(countdownTimer);if(analysisTimer)clearInterval(analysisTimer);});
+window.addEventListener('pageshow',()=>{if(!countdownTimer)startScheduleClocks();renderSchedule();});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){renderSchedule();if(nextAnalysisAt<=Date.now()){renderAnalytics();nextAnalysisAt=Date.now()+ANALYSIS_REFRESH_MS;}if(nextSyncAt&&nextSyncAt<=Date.now()&&!apiTimer){nextSyncAt=null;renderSchedule();}}});
 
 function loadResults(){
   try{
@@ -473,7 +483,26 @@ function renderAnalytics(){
   }
 }
 
-function formatCountdown(ms){\n  if(ms<=0)return 'Maintenant';\n  const total=Math.ceil(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;\n  return [h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');\n}\nfunction renderSchedule(){\n  const now=Date.now();\n  const a=document.getElementById('nextAnalysisTime'),ac=document.getElementById('analysisCountdown');\n  const st=document.getElementById('nextSyncTime'),sc=document.getElementById('syncCountdown');\n  if(a&&ac){a.textContent=new Date(nextAnalysisAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});ac.textContent='Dans '+formatCountdown(nextAnalysisAt-now)+' · heure locale';}\n  if(st&&sc){if(nextSyncAt){st.textContent=new Date(nextSyncAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});sc.textContent='Dans '+formatCountdown(nextSyncAt-now)+' · heure locale';}else{st.textContent='Non programmée';sc.textContent='Active la synchronisation automatique.';}}\n}\nfunction startScheduleClocks(){\n  if(countdownTimer)clearInterval(countdownTimer);\n  if(analysisTimer)clearInterval(analysisTimer);\n  countdownTimer=setInterval(renderSchedule,1000);\n  analysisTimer=setInterval(()=>{renderAnalytics();nextAnalysisAt=Date.now()+ANALYSIS_REFRESH_MS;renderSchedule();},ANALYSIS_REFRESH_MS);\n  renderSchedule();\n}\nfunction update(){
+function formatCountdown(ms){
+  if(ms<=0)return 'Maintenant';
+  const total=Math.ceil(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;
+  return [h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');
+}
+function renderSchedule(){
+  const now=Date.now();
+  const a=document.getElementById('nextAnalysisTime'),ac=document.getElementById('analysisCountdown');
+  const st=document.getElementById('nextSyncTime'),sc=document.getElementById('syncCountdown');
+  if(a&&ac){a.textContent=new Date(nextAnalysisAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});ac.textContent='Dans '+formatCountdown(nextAnalysisAt-now)+' · heure locale';}
+  if(st&&sc){if(nextSyncAt){st.textContent=new Date(nextSyncAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});sc.textContent='Dans '+formatCountdown(nextSyncAt-now)+' · heure locale';}else{st.textContent='Non programmée';sc.textContent='Active la synchronisation automatique.';}}
+}
+function startScheduleClocks(){
+  if(countdownTimer)clearInterval(countdownTimer);
+  if(analysisTimer)clearInterval(analysisTimer);
+  countdownTimer=setInterval(renderSchedule,1000);
+  analysisTimer=setInterval(()=>{renderAnalytics();nextAnalysisAt=Date.now()+ANALYSIS_REFRESH_MS;renderSchedule();},ANALYSIS_REFRESH_MS);
+  renderSchedule();
+}
+function update(){
   const n=results.length;
   const avg=n?results.reduce((a,b)=>a+b,0)/n:null;
   const med=median(results);
@@ -546,7 +575,8 @@ document.getElementById('exportBtn').addEventListener('click',()=>{
   if(!results.length){alert('Aucun résultat à exporter.');return;}
   const lines=['numero,multiplicateur'];
   results.forEach((v,i)=>lines.push((results.length-i)+','+v.toFixed(2)));
-  downloadFile('historique-lucky-jet.csv','\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8;');
+  downloadFile('historique-lucky-jet.csv','\uFEFF'+lines.join('
+'),'text/csv;charset=utf-8;');
 });
 document.getElementById('backupBtn').addEventListener('click',()=>{
   const backup={application:'Lucky Jet Analyst',exportedAt:new Date().toISOString(),results:results,settings:settings};
