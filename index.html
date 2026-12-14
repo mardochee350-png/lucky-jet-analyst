@@ -169,6 +169,19 @@ function setApiStatus(message,kind=''){
 function findRoundRecords(payload){
   if(Array.isArray(payload))return payload;
   if(!payload||typeof payload!=='object')return [];
+  // GameData365 /v1/crash/live returns games[], with each game's result in latest.
+  if(Array.isArray(payload.games)){
+    const selected=payload.games.filter(g=>
+      String(g?.game_id??'').toLowerCase()==='lucky_jet' ||
+      String(g?.game_name??'').toLowerCase().includes('lucky jet')
+    );
+    return selected.map(g=>g.latest?{
+      ...g.latest,
+      round_id:g.latest.round_id??g.latest.roundId??g.round_id??g.id,
+      timestamp:g.latest.timestamp??g.timestamp,
+      multiplier:g.latest.multiplier??g.latest.crash_point??g.latest.value
+    }:g).filter(Boolean);
+  }
   for(const key of ['results','rounds','history','data','items']){
     if(Array.isArray(payload[key]))return payload[key];
     if(payload[key]&&typeof payload[key]==='object'){
