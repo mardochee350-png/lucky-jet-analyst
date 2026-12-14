@@ -575,8 +575,7 @@ document.getElementById('exportBtn').addEventListener('click',()=>{
   if(!results.length){alert('Aucun résultat à exporter.');return;}
   const lines=['numero,multiplicateur'];
   results.forEach((v,i)=>lines.push((results.length-i)+','+v.toFixed(2)));
-  downloadFile('historique-lucky-jet.csv','\uFEFF'+lines.join('
-'),'text/csv;charset=utf-8;');
+  downloadFile('historique-lucky-jet.csv','\uFEFF'+lines.join('\n'),'text/csv;charset=utf-8;');
 });
 document.getElementById('backupBtn').addEventListener('click',()=>{
   const backup={application:'Lucky Jet Analyst',exportedAt:new Date().toISOString(),results:results,settings:settings};
