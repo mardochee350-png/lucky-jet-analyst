@@ -1,34 +1,38 @@
 # Lucky Jet Analyst
 
-Tableau de bord web, adapté aux écrans mobiles, pour enregistrer et analyser les multiplicateurs observés sur Lucky Jet.
+Tableau de bord web responsive pour enregistrer et analyser les multiplicateurs observés sur Lucky Jet. L'interface est conçue pour fonctionner sur mobile et ordinateur.
 
 ## Fonctionnalités
 
-- Saisie manuelle des multiplicateurs (valeur minimale : 1.00x).
-- Sauvegarde automatique de l'historique dans le stockage local du navigateur.
-- Calcul de la moyenne et de la médiane.
-- Comptage des résultats inférieurs à 2x et des résultats à partir de 2x.
-- Consultation de l'historique récent.
-- Export de l'historique au format CSV.
-- Interface responsive utilisable sur iPhone et ordinateur.
+- Saisie manuelle des multiplicateurs (minimum 1.00x).
+- Sauvegarde automatique dans le stockage local du navigateur.
+- Indicateurs : nombre de résultats, moyenne, médiane, minimum et maximum.
+- Répartition en quatre tranches : 1.00–1.49x, 1.50–1.99x, 2.00–4.99x et 5.00x et plus.
+- Comptage des valeurs sous 2x et à partir de 2x.
+- Graphique des 30 derniers résultats.
+- Analyse descriptive des séries consécutives sous 2x et à partir de 2x.
+- Historique filtrable (20 derniers, 50 derniers ou tout).
+- Export CSV et sauvegarde JSON.
+- Alertes configurables lorsqu'un résultat saisi atteint un seuil choisi. Les notifications navigateur dépendent du navigateur, de ses permissions et du fait que la page soit ouverte.
 
 ## Utilisation
 
-1. Ouvrir `index.html` dans un navigateur ou publier le dépôt avec GitHub Pages.
-2. Saisir un multiplicateur réellement observé, puis appuyer sur **Enregistrer le résultat**.
-3. Les statistiques et l'historique se mettent à jour automatiquement.
-4. Utiliser **Exporter CSV** pour télécharger une copie des données.
+1. Ouvrir le site publié avec GitHub Pages ou le fichier `index.html`.
+2. Saisir un multiplicateur observé et appuyer sur **Enregistrer**.
+3. Consulter les indicateurs, la répartition, le graphique et les séries.
+4. Pour une alerte, choisir un seuil et un mode, puis appuyer sur **Enregistrer**.
+5. Utiliser **Exporter CSV** ou **Sauvegarde JSON** pour conserver une copie de l'historique.
 
-## Stockage des données
+## Données et confidentialité
 
-L'historique est conservé dans le stockage local du navigateur sur l'appareil utilisé. Il n'est pas envoyé à un serveur et n'est pas automatiquement synchronisé entre appareils. Effacer les données du navigateur peut supprimer cet historique ; exporter régulièrement un CSV si vous souhaitez conserver une copie.
+Les résultats et les paramètres d'alerte sont enregistrés dans le stockage local du navigateur sur l'appareil utilisé. Ils ne sont pas envoyés à un serveur et ne sont pas automatiquement synchronisés entre appareils. Effacer les données du navigateur peut supprimer l'historique. Conserver périodiquement une sauvegarde CSV ou JSON.
 
 ## Limites importantes
 
-Cette application effectue des calculs descriptifs sur les valeurs saisies manuellement. Elle ne se connecte pas à votre compte 1win, ne collecte pas automatiquement les manches et ne prédit pas les prochains multiplicateurs. Les résultats passés ne garantissent aucun résultat futur et ne constituent pas un signal de pari.
+L'application effectue des calculs descriptifs sur les valeurs saisies manuellement. Elle ne se connecte pas à un compte 1win, ne collecte pas automatiquement les manches et ne prédit pas les prochains multiplicateurs. Les séries et tendances affichées décrivent uniquement le passé ; elles ne garantissent aucun résultat futur et ne constituent pas un conseil de pari.
 
-Toute future intégration de données devra utiliser une source explicitement autorisée et documentée, sans contourner les protections d'un site ou accéder à des comptes ou sessions privés.
+Les alertes signalent uniquement qu'un multiplicateur saisi a atteint le seuil choisi. Elles ne surveillent pas 1win en arrière-plan. Toute future collecte de données devra s'appuyer sur une source explicitement autorisée et documentée, sans contourner les protections d'un site ni accéder à des comptes ou sessions privés.
 
 ## Publication avec GitHub Pages
 
-Dans le dépôt GitHub, ouvrir **Settings → Pages**, choisir **Deploy from a branch**, sélectionner la branche `main` et le dossier `/ (root)`, puis enregistrer. GitHub Pages publiera le fichier `index.html` à l'adresse indiquée dans les paramètres Pages.
+Dans le dépôt GitHub, ouvrir **Settings → Pages**, choisir **Deploy from a branch**, sélectionner la branche `main` et le dossier `/ (root)`, puis enregistrer. GitHub Pages publiera le fichier `index.html` à l'adresse affichée dans ces paramètres.
