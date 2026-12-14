@@ -15,7 +15,9 @@ Tableau de bord web responsive pour enregistrer et analyser les multiplicateurs 
 - Export CSV et sauvegarde JSON.
 - Alertes configurables lorsqu'un résultat saisi atteint un seuil choisi. Les notifications navigateur dépendent du navigateur, de ses permissions et du fait que la page soit ouverte.
 
-- Application web installable (PWA) avec cache de l'interface pour un accès hors ligne après le premier chargement.\n\n## Utilisation
+- Application web installable (PWA) avec cache de l'interface pour un accès hors ligne après le premier chargement.
+
+## Utilisation
 
 1. Ouvrir le site publié avec GitHub Pages ou le fichier `index.html`.
 2. Saisir un multiplicateur observé et appuyer sur **Enregistrer**.
@@ -23,7 +25,14 @@ Tableau de bord web responsive pour enregistrer et analyser les multiplicateurs 
 4. Pour une alerte, choisir un seuil et un mode, puis appuyer sur **Enregistrer**.
 5. Utiliser **Exporter CSV** ou **Sauvegarde JSON** pour conserver une copie de l'historique.
 
-## Installation sur iPhone\n\n1. Publier le dépôt avec GitHub Pages et ouvrir l'adresse publiée dans Safari.\n2. Appuyer sur le bouton de partage de Safari.\n3. Choisir **Sur l'écran d'accueil**, puis confirmer.\n4. Ouvrir l'icône ajoutée à l'écran d'accueil. Le cache hors ligne est préparé après un premier chargement avec une connexion Internet.\n\n## Données et confidentialité
+## Installation sur iPhone
+
+1. Publier le dépôt avec GitHub Pages et ouvrir l'adresse publiée dans Safari.
+2. Appuyer sur le bouton de partage de Safari.
+3. Choisir **Sur l'écran d'accueil**, puis confirmer.
+4. Ouvrir l'icône ajoutée à l'écran d'accueil. Le cache hors ligne est préparé après un premier chargement avec une connexion Internet.
+
+## Données et confidentialité
 
 Les résultats et les paramètres d'alerte sont enregistrés dans le stockage local du navigateur sur l'appareil utilisé. Ils ne sont pas envoyés à un serveur et ne sont pas automatiquement synchronisés entre appareils. Effacer les données du navigateur peut supprimer l'historique. Conserver périodiquement une sauvegarde CSV ou JSON.
 
