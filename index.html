@@ -52,6 +52,7 @@ footer{padding:5px 4px 28px}
 @media(max-width:700px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.alert-fields{grid-template-columns:1fr 1fr}.alert-fields button{grid-column:1/-1}}
 @media(max-width:430px){body{padding:12px}.card{padding:14px}.grid{gap:8px}.metric{padding:11px}.barrow{grid-template-columns:75px 1fr 42px;gap:6px}form .fields{grid-template-columns:1fr}form button{width:100%}.history-row{grid-template-columns:1fr auto}.history-row .pill{display:none}}
 
+.schedule-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}.schedule-box{background:#0e1a2c;border:1px solid var(--line);border-radius:12px;padding:14px}.schedule-box span{display:block;color:var(--muted);font-size:12px}.schedule-box strong{display:block;color:var(--mint);font-size:20px;margin:7px 0 3px;font-variant-numeric:tabular-nums}.schedule-box small{color:var(--muted);font-size:12px}@media(max-width:430px){.schedule-grid{grid-template-columns:1fr}}
 .analytics-controls{display:grid;grid-template-columns:1fr 1fr;gap:12px;align-items:end;margin:12px 0 18px}
 .analytics-sample{background:#0e1a2c;border:1px solid var(--line);border-radius:10px;padding:11px}
 .analytics-sample span,.analytics-sample strong{display:block}.analytics-sample span{font-size:12px;color:var(--muted)}.analytics-sample strong{margin-top:5px;color:var(--gold);font-size:14px}
@@ -121,6 +122,15 @@ footer{padding:5px 4px 28px}
 </section>
 
 
+<section class="card" id="scheduleCard">
+<h2>Prochains horaires</h2>
+<div class="schedule-grid">
+<div class="schedule-box"><span>Prochaine analyse statistique</span><strong id="nextAnalysisTime">En préparation…</strong><small id="analysisCountdown">Compte à rebours : —</small></div>
+<div class="schedule-box"><span>Prochaine synchronisation API</span><strong id="nextSyncTime">Non programmée</strong><small id="syncCountdown">Active la synchronisation automatique pour afficher l’heure.</small></div>
+</div>
+<p class="muted">L’analyse statistique se réactualise périodiquement et dès qu’un résultat est ajouté. L’heure affichée ne prédit pas l’arrivée d’un multiplicateur. Le compte à rebours de synchronisation fonctionne lorsque la page reste ouverte ; iOS peut suspendre les tâches en arrière-plan.</p>
+</section>
+
 <section class="card" id="analyticsCard">
 <h2>Analyse statistique avancée</h2>
 <p class="muted">Fréquences historiques des seuils, répartition des plages et comparaison des tendances. Ces chiffres décrivent les données enregistrées : ils ne prédisent pas avec certitude la prochaine manche.</p>
@@ -183,7 +193,7 @@ const API_QUOTA_KEY = 'luckyJetApiQuota';
 const API_LOCAL_MONTHLY_LIMIT = 270;
 let results = loadResults();
 let settings = loadSettings();
-let apiTimer = null;
+let apiTimer = null;\nlet nextSyncAt = null;\nconst ANALYSIS_REFRESH_MS = 3 * 60 * 60 * 1000;\nlet nextAnalysisAt = Date.now() + ANALYSIS_REFRESH_MS;\nlet analysisTimer = null;\nlet countdownTimer = null;
 let apiKeyMemory = '';
 let apiSeen = new Set(loadApiSeen());
 
@@ -299,7 +309,7 @@ document.getElementById('connectApi').addEventListener('click',async()=>{
   if(ok)startApiSync();
 });
 document.getElementById('stopApi').addEventListener('click',stopApiSync);
-window.addEventListener('pagehide',()=>{if(apiTimer)clearInterval(apiTimer);});
+window.addEventListener('pagehide',()=>{if(apiTimer)clearInterval(apiTimer);if(countdownTimer)clearInterval(countdownTimer);if(analysisTimer)clearInterval(analysisTimer);});\nwindow.addEventListener('pageshow',()=>{if(!countdownTimer)startScheduleClocks();renderSchedule();});\ndocument.addEventListener('visibilitychange',()=>{if(!document.hidden){renderSchedule();if(nextAnalysisAt<=Date.now()){renderAnalytics();nextAnalysisAt=Date.now()+ANALYSIS_REFRESH_MS;}if(nextSyncAt&&nextSyncAt<=Date.now()&&!apiTimer){nextSyncAt=null;renderSchedule();}}});
 
 function loadResults(){
   try{
@@ -463,7 +473,7 @@ function renderAnalytics(){
   }
 }
 
-function update(){
+function formatCountdown(ms){\n  if(ms<=0)return 'Maintenant';\n  const total=Math.ceil(ms/1000),h=Math.floor(total/3600),m=Math.floor((total%3600)/60),sec=total%60;\n  return [h,m,sec].map(v=>String(v).padStart(2,'0')).join(':');\n}\nfunction renderSchedule(){\n  const now=Date.now();\n  const a=document.getElementById('nextAnalysisTime'),ac=document.getElementById('analysisCountdown');\n  const st=document.getElementById('nextSyncTime'),sc=document.getElementById('syncCountdown');\n  if(a&&ac){a.textContent=new Date(nextAnalysisAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});ac.textContent='Dans '+formatCountdown(nextAnalysisAt-now)+' · heure locale';}\n  if(st&&sc){if(nextSyncAt){st.textContent=new Date(nextSyncAt).toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit',second:'2-digit'});sc.textContent='Dans '+formatCountdown(nextSyncAt-now)+' · heure locale';}else{st.textContent='Non programmée';sc.textContent='Active la synchronisation automatique.';}}\n}\nfunction startScheduleClocks(){\n  if(countdownTimer)clearInterval(countdownTimer);\n  if(analysisTimer)clearInterval(analysisTimer);\n  countdownTimer=setInterval(renderSchedule,1000);\n  analysisTimer=setInterval(()=>{renderAnalytics();nextAnalysisAt=Date.now()+ANALYSIS_REFRESH_MS;renderSchedule();},ANALYSIS_REFRESH_MS);\n  renderSchedule();\n}\nfunction update(){
   const n=results.length;
   const avg=n?results.reduce((a,b)=>a+b,0)/n:null;
   const med=median(results);
