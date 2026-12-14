@@ -114,7 +114,7 @@ footer{padding:5px 4px 28px}
 <p class="muted">Connecte ici un flux JSON public ou un fournisseur qui t'a autorisé à utiliser son API. La synchronisation fonctionne pendant que cette page reste ouverte. L'application ne se connecte pas à ton compte 1win.</p>
 <div class="api-grid">
 <div class="wide"><label for="apiUrl">Adresse du flux JSON (HTTPS)</label><input id="apiUrl" type="url" inputmode="url" placeholder="https://fournisseur.example/api/results"></div>
-<div><label for="apiInterval">Fréquence de vérification</label><select id="apiInterval"><option value="0">Manuelle uniquement</option><option value="30">Toutes les 30 secondes</option><option value="60" selected>Toutes les minutes</option><option value="300">Toutes les 5 minutes</option></select></div>
+<div><label for="apiInterval">Fréquence de vérification</label><select id="apiInterval"><option value="0" selected>Manuelle uniquement</option><option value="10800">Toutes les 3 heures</option></select></div>
 <div><label for="apiKey">Clé API (facultative)</label><input id="apiKey" type="password" autocomplete="off" placeholder="Clé fournie par le service"></div>
 </div>
 <div class="api-actions">
@@ -122,7 +122,9 @@ footer{padding:5px 4px 28px}
 <button type="button" class="secondary" id="stopApi">Arrêter la synchronisation</button>
 </div>
 <p class="api-status" id="apiStatus" aria-live="polite">Aucune source connectée. La clé API reste uniquement en mémoire et n'est pas enregistrée.</p>
-<p class="muted">Format attendu : un tableau JSON ou un objet contenant <code>results</code>, <code>rounds</code>, <code>history</code>, <code>items</code> ou <code>data</code>. Chaque manche doit contenir un multiplicateur (par exemple <code>multiplier</code>, <code>crash_point</code> ou <code>value</code>) et un identifiant unique ou une date. Le serveur doit autoriser les requêtes CORS depuis cette application.</p>
+<p class="muted" id="apiQuotaStatus">Quota de sécurité local : 0 / 270 requêtes utilisées ce mois-ci.</p>
+<p class="muted">Mode automatique limité à une vérification toutes les 3 heures (environ 240 appels sur 30 jours). Un compteur local bloque les appels de cette application après 270 requêtes par mois et conserve une marge de 30 sur le forfait annoncé à 300. Ce compteur ne voit pas les appels effectués ailleurs sur ton compte et son mois civil peut différer du cycle de facturation du fournisseur.
+Format attendu : un tableau JSON ou un objet contenant <code>results</code>, <code>rounds</code>, <code>history</code>, <code>items</code> ou <code>data</code>. Chaque manche doit contenir un multiplicateur (par exemple <code>multiplier</code>, <code>crash_point</code> ou <code>value</code>) et un identifiant unique ou une date. Le serveur doit autoriser les requêtes CORS depuis cette application.</p>
 </section>
 
 <section class="card">
@@ -146,6 +148,8 @@ footer{padding:5px 4px 28px}
 <script>
 const STORAGE_KEY = 'luckyJetAnalystResults';
 const SETTINGS_KEY = 'luckyJetAnalystSettings';
+const API_QUOTA_KEY = 'luckyJetApiQuota';
+const API_LOCAL_MONTHLY_LIMIT = 270;
 let results = loadResults();
 let settings = loadSettings();
 let apiTimer = null;
@@ -160,6 +164,11 @@ function saveApiSeen(){
   try { localStorage.setItem('luckyJetApiSeen',JSON.stringify([...apiSeen].slice(-10000))); }
   catch(e){}
 }
+function currentQuotaMonth(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');}
+function loadApiQuota(){try{const q=JSON.parse(localStorage.getItem(API_QUOTA_KEY)||'null');if(!q||q.month!==currentQuotaMonth())return {month:currentQuotaMonth(),count:0};return {month:q.month,count:Math.max(0,Number(q.count)||0)};}catch(e){return {month:currentQuotaMonth(),count:0};}}
+let apiQuota=loadApiQuota();
+function saveApiQuota(){try{localStorage.setItem(API_QUOTA_KEY,JSON.stringify(apiQuota));}catch(e){}}
+function renderApiQuota(){const el=document.getElementById('apiQuotaStatus');if(el)el.textContent='Quota de sécurité local : '+apiQuota.count+' / '+API_LOCAL_MONTHLY_LIMIT+' requêtes utilisées ce mois-ci. Réserve de 30 requêtes pour les autres usages du compte.';}
 function setApiStatus(message,kind=''){
   const el=document.getElementById('apiStatus');
   if(!el)return;
@@ -220,6 +229,8 @@ async function syncApi(){
   let parsed;
   try{parsed=new URL(url);}catch(e){setApiStatus('Adresse invalide. Vérifie l’URL du flux.','err');return false;}
   if(parsed.protocol!=='https:'){setApiStatus('Pour protéger les données, seule une adresse HTTPS est acceptée.','err');return false;}
+  if(apiQuota.count>=API_LOCAL_MONTHLY_LIMIT){stopApiSync();setApiStatus('Limite de sécurité atteinte : '+API_LOCAL_MONTHLY_LIMIT+' requêtes ce mois-ci. Synchronisation bloquée pour préserver le quota.','err');renderApiQuota();return false;}
+  apiQuota.count++;saveApiQuota();renderApiQuota();
   setApiStatus('Connexion à la source…');
   try{
     const headers={Accept:'application/json'};
@@ -245,8 +256,10 @@ function startApiSync(){
   if(apiTimer){clearInterval(apiTimer);apiTimer=null;}
   const seconds=Number(document.getElementById('apiInterval').value);
   if(seconds>0){
+    const projected=Math.ceil((30*24*60*60)/seconds);
+    if(projected>API_LOCAL_MONTHLY_LIMIT){setApiStatus('Fréquence refusée : elle pourrait dépasser la limite mensuelle de sécurité.','err');return;}
     apiTimer=setInterval(syncApi,seconds*1000);
-    setApiStatus('Synchronisation automatique toutes les '+seconds+' secondes pendant que la page reste ouverte.','ok');
+    setApiStatus('Synchronisation automatique toutes les 3 heures pendant que la page reste ouverte.','ok');
   }
 }
 document.getElementById('connectApi').addEventListener('click',async()=>{
@@ -431,6 +444,7 @@ function downloadFile(name,content,type){
 }
 window.addEventListener('resize',drawChart);
 if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
+renderApiQuota();
 update();
 </script>
 </body>
