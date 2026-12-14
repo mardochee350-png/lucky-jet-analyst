@@ -32,6 +32,20 @@ Tableau de bord web responsive pour enregistrer et analyser les multiplicateurs 
 3. Choisir **Sur l'écran d'accueil**, puis confirmer.
 4. Ouvrir l'icône ajoutée à l'écran d'accueil. Le cache hors ligne est préparé après un premier chargement avec une connexion Internet.
 
+## Synchronisation depuis une API autorisée
+
+La section « Collecte automatique depuis une API autorisée » permet de connecter un flux JSON HTTPS fourni par un service qui autorise explicitement cet usage.
+
+- L'application accepte un tableau JSON ou un objet contenant une liste `results`, `rounds`, `history`, `items` ou `data`.
+- Chaque entrée doit contenir un multiplicateur (`multiplier`, `crash_point`, `crashPoint`, `value` ou `result`) et un identifiant de manche (`round_id`, `roundId`, `id`, `uuid`) ou une date (`timestamp`, `created_at`, `createdAt`, `date`, `time`).
+- La source doit accepter les requêtes du navigateur (CORS) depuis GitHub Pages.
+- Une clé facultative est gardée en mémoire pendant l'ouverture de la page ; elle n'est pas enregistrée dans le navigateur.
+- La synchronisation périodique s'arrête lorsque la page est fermée ou mise en veille. Sur iPhone, iOS peut suspendre les tâches en arrière-plan.
+
+**Aucune source réelle n'est préconfigurée.** Il faut obtenir auprès d'un fournisseur une URL d'API, le format de réponse et, si nécessaire, une clé d'accès. Ne saisis jamais ton mot de passe 1win ni un cookie de session dans ce champ.
+
+À la date de cette version, aucun flux public officiel de manches 1win n'a été identifié. Les jeux de données ouverts qui modélisent les résultats à partir du RTP ne sont pas les résultats réellement observés sur 1win et ne doivent pas être mélangés à l'historique réel.
+
 ## Données et confidentialité
 
 Les résultats et les paramètres d'alerte sont enregistrés dans le stockage local du navigateur sur l'appareil utilisé. Ils ne sont pas envoyés à un serveur et ne sont pas automatiquement synchronisés entre appareils. Effacer les données du navigateur peut supprimer l'historique. Conserver périodiquement une sauvegarde CSV ou JSON.
