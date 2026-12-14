@@ -75,6 +75,99 @@ footer{padding:5px 4px 28px}
 .view-heading{margin:4px 0 12px;color:var(--muted);font-size:13px}
 @media(max-width:430px){.main-nav{gap:5px}.main-nav button{font-size:12px;padding:10px 3px}}
 
+
+/* Thème premium : profondeur, halos et panneaux vitrés */
+:root{
+  --bg:#070d18;
+  --panel:rgba(15,27,46,.82);
+  --panel2:rgba(24,43,68,.88);
+  --line:rgba(111,151,190,.22);
+  --mint:#43f0b4;
+  --blue:#79c4ff;
+  --text:#f4f8ff;
+  --muted:#a9bbd2;
+  --gold:#ffd77b;
+  --red:#ff8296;
+}
+html{min-height:100%;background:#070d18}
+body{
+  min-height:100vh;
+  position:relative;
+  isolation:isolate;
+  background:
+    radial-gradient(ellipse at 12% 4%,rgba(29,112,111,.28),transparent 34%),
+    radial-gradient(ellipse at 92% 18%,rgba(42,91,153,.30),transparent 38%),
+    radial-gradient(ellipse at 55% 100%,rgba(15,89,78,.20),transparent 42%),
+    linear-gradient(145deg,#080e1b 0%,#0b1729 48%,#07101d 100%);
+}
+body:before{
+  content:"";
+  position:fixed;
+  inset:0;
+  z-index:-1;
+  pointer-events:none;
+  opacity:.22;
+  background-image:
+    linear-gradient(rgba(145,190,220,.045) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(145,190,220,.045) 1px,transparent 1px);
+  background-size:36px 36px;
+  mask-image:linear-gradient(to bottom,black,transparent 85%);
+}
+header{padding:22px 0 12px}
+h1{
+  color:#72f5c6;
+  letter-spacing:-.7px;
+  text-shadow:0 0 28px rgba(67,240,180,.22);
+}
+.subtitle{color:#b7c8dc}
+.card{
+  background:linear-gradient(145deg,rgba(20,37,61,.88),rgba(11,23,40,.88));
+  border:1px solid rgba(132,174,211,.20);
+  box-shadow:0 14px 38px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.035);
+  backdrop-filter:blur(14px);
+  -webkit-backdrop-filter:blur(14px);
+}
+.metric,.schedule-box,.analytics-sample,.api-status{
+  background:linear-gradient(145deg,rgba(31,54,82,.82),rgba(15,31,51,.86));
+  border:1px solid rgba(126,170,207,.14);
+}
+.main-nav{
+  background:rgba(7,14,26,.82);
+  border:1px solid rgba(126,170,207,.15);
+  border-radius:16px;
+  padding:8px;
+  box-shadow:0 10px 28px rgba(0,0,0,.22);
+  backdrop-filter:blur(18px);
+  -webkit-backdrop-filter:blur(18px);
+}
+.main-nav button{
+  background:rgba(34,54,80,.78);
+  border:1px solid rgba(136,176,210,.16);
+  transition:background .18s ease,transform .18s ease,box-shadow .18s ease;
+}
+.main-nav button[aria-selected="true"]{
+  background:linear-gradient(135deg,#4af0b8,#9bf5d6);
+  color:#06251d;
+  box-shadow:0 4px 18px rgba(67,240,180,.20);
+}
+button:not(.secondary):not(.danger){
+  background:linear-gradient(135deg,#42eab0,#91f3d0);
+  box-shadow:0 5px 16px rgba(55,230,170,.13);
+}
+button.secondary{background:linear-gradient(135deg,#304a6b,#263b57)}
+button:active{transform:translateY(1px)}
+input,select,.api-status{
+  background:rgba(7,17,31,.78);
+  border-color:rgba(126,170,207,.22);
+}
+.track,.analytics-bar{background:rgba(5,13,24,.82)}
+.pill{background:rgba(68,105,145,.30);border:1px solid rgba(126,170,207,.16)}
+.schedule-box strong{color:var(--mint)}
+@media(prefers-reduced-motion:no-preference){
+  .card{transition:border-color .2s ease,transform .2s ease}
+  .card:focus-within{border-color:rgba(67,240,180,.38)}
+}
+
 </style>
 </head>
 <body>
