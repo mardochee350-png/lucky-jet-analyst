@@ -1,0 +1,75 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucky Jet Analyst</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101827;color:white;font-family:Arial,sans-serif;padding:20px}
+.container{max-width:650px;margin:auto}
+h1{color:#27e0a0;text-align:center}
+.card{background:#1d2a3d;padding:18px;border-radius:14px;margin:15px 0}
+input,button{width:100%;padding:13px;margin-top:10px;border:0;border-radius:8px;font-size:16px}
+button{background:#20c997;color:#102019;font-weight:bold}
+.result{font-size:25px;text-align:center;color:#27e0a0;font-weight:bold}
+small{color:#b9c5d5}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🚀 Lucky Jet Analyst</h1>
+<p style="text-align:center">Tableau de bord d'analyse des multiplicateurs</p>
+
+<div class="card">
+<h3>Ajouter un résultat observé</h3>
+<input id="multiplier" type="number" min="1" step="0.01" placeholder="Exemple : 2.45">
+<button onclick="addResult()">Enregistrer le résultat</button>
+</div>
+
+<div class="card">
+<h3>Analyse descriptive</h3>
+<div class="result" id="average">0.00x</div>
+<p style="text-align:center">Moyenne des résultats enregistrés</p>
+<div id="stats"></div>
+</div>
+
+<div class="card">
+<h3>Historique</h3>
+<div id="history">Aucun résultat enregistré.</div>
+</div>
+
+<div class="card">
+<small>Outil statistique uniquement. Les résultats passés ne permettent pas de prédire le prochain multiplicateur. Aucun signal de pari garanti.</small>
+</div>
+</div>
+<script>
+let results=[];
+function addResult(){
+const input=document.getElementById('multiplier');
+const value=Number(input.value);
+if(!Number.isFinite(value)||value<1){
+alert('Entre un multiplicateur valide supérieur ou égal à 1.');
+return;
+}
+results.unshift(value);
+input.value='';
+update();
+}
+function update(){
+const sum=results.reduce((a,b)=>a+b,0);
+const avg=sum/results.length;
+document.getElementById('average').textContent=avg.toFixed(2)+'x';
+const low=results.filter(x=>x<2).length;
+const high=results.filter(x=>x>=2).length;
+document.getElementById('stats').innerHTML=
+'Nombre de résultats : '+results.length+'<br>'+
+'Inférieurs à 2x : '+low+'<br>'+
+'À partir de 2x : '+high;
+document.getElementById('history').innerHTML=
+results.map(x=>'<p>'+x.toFixed(2)+'x</p>').join('');
+}
+</script>
+</body>
+</html>
