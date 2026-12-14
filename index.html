@@ -304,6 +304,7 @@ function downloadFile(name,content,type){
   setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 window.addEventListener('resize',drawChart);
+if('serviceWorker' in navigator){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));}
 update();
 </script>
 </body>
